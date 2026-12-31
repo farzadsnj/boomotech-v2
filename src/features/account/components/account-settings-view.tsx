@@ -4,6 +4,7 @@ import { DashboardCard } from "@/features/dashboard/components/dashboard-card";
 import type { DashboardRole } from "@/features/dashboard/navigation";
 import { PasswordChangeForm } from "./password-change-form";
 import { ProfileSettingsForm } from "./profile-settings-form";
+import { AccountDeactivationForm } from "./account-deactivation-form";
 
 type SettingsUser = { email: string; emailVerified: boolean; name: string; username?: string | null };
 
@@ -34,6 +35,7 @@ export function AccountSettingsView({ role, user }: { role: DashboardRole; user:
         </div>
         <div className="dashboard-settings-signout"><h3>Sign out every device</h3><p>Revokes every active session for this account, including this browser.</p><SignOutAllDevicesButton /></div>
       </DashboardCard>
+      {!administrator ? <DashboardCard className="dashboard-settings-danger" description="Temporarily prevent access without deleting your request or learning history." title="Deactivate account" titleId="deactivate-account-title"><AccountDeactivationForm /></DashboardCard> : null}
     </div>
   </main>;
 }

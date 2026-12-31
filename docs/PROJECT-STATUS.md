@@ -1,6 +1,6 @@
 # BoomoTech project status
 
-Last updated: 8 November 2026
+Last updated: 13 November 2026
 
 This document is the current operational snapshot of the BoomoTech V2 repository. It complements the detailed architecture, deployment, server-security and feature runbooks. It must be updated whenever a release changes authentication, data handling, infrastructure, public routes, provider integrations or deployment requirements.
 
@@ -26,7 +26,7 @@ Implemented and in active use or production-ready review:
 - local public site search containing only approved public content;
 - six-question browser-only IT Health Check;
 - service-specific preparation questions that keep answers in browser memory and direct visitors to the support request flow;
-- PostgreSQL-backed customer registration, verified email, password reset and server-side sessions;
+- PostgreSQL-backed customer registration, verified email, password reset, profile/password settings, reversible self-deactivation and server-side sessions;
 - customer dashboard and authorised request conversation;
 - administrator dashboard, request workflow, statuses, priority, internal notes and audit events;
 - booking/support request persistence, 24-hour submission replay protection and transactional notification outbox;

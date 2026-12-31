@@ -17,7 +17,7 @@ function errorsFrom(error: ZodError): Errors {
   return Object.fromEntries(error.issues.map((issue) => [String(issue.path[0] ?? "form"), issue.message]));
 }
 
-export function AccountForm({ mode, returnTo }: { mode: Mode; returnTo?: string }) {
+export function AccountForm({ mode, returnTo, notice }: { mode: Mode; returnTo?: string; notice?: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -110,6 +110,7 @@ export function AccountForm({ mode, returnTo }: { mode: Mode; returnTo?: string 
   </div>;
 
   return <form className="auth-form" noValidate onSubmit={submit} ref={formRef}>
+    {notice ? <p className="auth-form__notice" role="status">{notice}</p> : null}
     <p className="auth-form__required"><span aria-hidden="true">*</span> Required fields</p>
     {mode === "register" ? field("name", "Full name", "text", "name") : null}
     {mode === "admin" ? field("username", "Administrator username", "text", "username") : field("email", "Email address", "email", "email")}

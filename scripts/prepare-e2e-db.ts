@@ -24,6 +24,16 @@ await client.query(`insert into "user" (id, name, email, email_verified, usernam
   values ($1, $2, $3, true, $4, $4, 'admin', false, now(), now())`, [adminId, "Test Administrator", "admin@example.test", "farzadsnj"]);
 await client.query(`insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at)
   values ($1, $2, 'credential', $2, $3, now(), now())`, [crypto.randomUUID(), adminId, passwordHash]);
+const sampleCustomer = {
+  id: crypto.randomUUID(),
+  name: process.env.E2E_CUSTOMER_NAME ?? "Sample Customer",
+  email: (process.env.E2E_CUSTOMER_EMAIL ?? "sample-customer@example.test").trim().toLowerCase(),
+  password: process.env.E2E_CUSTOMER_PASSWORD ?? "SyntheticCustomerPassword9",
+};
+await client.query(`insert into "user" (id, name, email, email_verified, role, banned, created_at, updated_at)
+  values ($1, $2, $3, true, 'user', false, now(), now())`, [sampleCustomer.id, sampleCustomer.name, sampleCustomer.email]);
+await client.query(`insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at)
+  values ($1, $2, 'credential', $2, $3, now(), now())`, [crypto.randomUUID(), sampleCustomer.id, await hashPassword(sampleCustomer.password)]);
 const customerFixtures = [
   { id: crypto.randomUUID(), name: "Casey Network", email: "casey-network@example.test", verified: true },
   { id: crypto.randomUUID(), name: "Jordan Support", email: "jordan-support@example.test", verified: false },
@@ -71,4 +81,4 @@ const verified = await authCall("/two-factor/verify-totp", { code: await generat
 if (!verified.ok) throw new Error("The isolated administrator MFA setup could not be verified.");
 await writeFile(path.resolve(workspace, ".test-db", "admin-mfa.json"), JSON.stringify({ secret: totpSecret }), { encoding: "utf8", mode: 0o600 });
 await closeDatabase();
-console.log("Prepared isolated E2E account database.");
+console.log("Prepared isolated E2E account database with verified sample customer and MFA-enabled administrator accounts.");

@@ -17,6 +17,7 @@
     "test:security": "vitest run src/lib/security src/lib/auth src/app/api/requests src/app/api/admin/requests src/app/api/auth src/features/pte",
     "test:e2e": "playwright test",
     "test:e2e:prepare": "tsx scripts/prepare-e2e-db.ts",
+    "test:e2e:admin-code": "tsx scripts/print-e2e-admin-code.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

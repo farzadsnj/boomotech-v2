@@ -39,7 +39,7 @@ describe("PTEpath learning content", () => {
 
   it("records official sources and review dates for every task guide", () => {
     const sourceIds = new Set(pteOfficialSources.map(({ id }) => id));
-    expect(pteOfficialSources.every(({ url, reviewedOn }) => url.startsWith("https://www.pearsonpte.com/") && reviewedOn === "2026-11-08")).toBe(true);
+    expect(pteOfficialSources.every(({ url, reviewedOn }) => url.startsWith("https://www.pearsonpte.com/") && reviewedOn === "2026-11-13")).toBe(true);
     for (const task of pteTaskTypes) {
       expect(pteTaskGuidance[task].sourceIds.every((id) => sourceIds.has(id))).toBe(true);
     }

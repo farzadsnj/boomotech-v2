@@ -72,11 +72,21 @@ export type WritingExercise = {
 export type PteExercise = FillExercise | ReorderExercise | ChoiceExercise | WritingExercise;
 
 export const taskLabels: Record<PteTaskType, string> = {
-  "reading-fill": "Reading: Fill in the Blanks",
-  "reorder-paragraphs": "Re-order Paragraphs",
-  "reading-writing-fill": "Reading and Writing: Fill in the Blanks",
-  "reading-multiple-single": "Reading: Multiple Choice, Single Answer",
-  "reading-multiple-multiple": "Reading: Multiple Choice, Multiple Answers",
+  "reading-fill": "Fill in the Blanks (Drag and Drop)",
+  "reorder-paragraphs": "Reorder Paragraph",
+  "reading-writing-fill": "Fill in the Blanks (Dropdown)",
+  "reading-multiple-single": "Multiple Choice, Single Answer",
+  "reading-multiple-multiple": "Multiple Choice, Multiple Answers",
   "summarise-written-text": "Summarise Written Text",
   "write-essay": "Write Essay",
+};
+
+export const compactTaskLabels: Record<PteTaskType, string> = {
+  "reading-fill": "Drag-and-drop blanks",
+  "reading-writing-fill": "Dropdown blanks",
+  "reorder-paragraphs": "Reorder paragraph",
+  "reading-multiple-single": "Single answer",
+  "reading-multiple-multiple": "Multiple answers",
+  "summarise-written-text": "Written summary",
+  "write-essay": "Essay",
 };

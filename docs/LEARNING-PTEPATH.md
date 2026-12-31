@@ -1,6 +1,6 @@
 # BoomoTech Learning and PTEpath
 
-Last reviewed: 8 November 2026
+Last reviewed: 13 November 2026
 
 This document supersedes the earlier marketing-template, browser-local and fixed 20-day PTE implementation direction. The current implementation integrates the original PTEpath visual template at `/learning/pte-academic`, reuses the existing BoomoTech identity, and stores durable learning records in PostgreSQL.
 
@@ -45,7 +45,7 @@ Plans use only IDs from the current exercise bank. They include baseline, guided
 Current original content:
 
 - 10 Fill in the Blanks (Drag and Drop) exercises;
-- 10 Fill in the Blanks (Dropdown) exercises, retaining the familiar Reading and Writing alias for navigation;
+- 10 Fill in the Blanks (Dropdown) exercises using Pearson's current visible task label;
 - 10 Reorder Paragraph exercises;
 - 10 Multiple Choice, Single Answer exercises;
 - 10 Multiple Choice, Multiple Answers exercises;
@@ -54,13 +54,15 @@ Current original content:
 - 24 grammar/cohesion/strategy lessons;
 - 150 contextual academic collocations with Persian meanings.
 
-Official rules were reviewed on 8 November 2026 from:
+Official rules were reviewed on 13 November 2026 from:
 
 - https://www.pearsonpte.com/pte-academic/test-format/reading/
 - https://www.pearsonpte.com/pte-academic/test-format/speaking-writing/
-- https://www.pearsonpte.com/content/dam/ELL/pte/pearsonpte/resources/PTE-Academic-Test-Taker-Score-Guide.pdf
+- https://www.pearsonpte.com/content/dam/ELL/pte/pearsonpte/pdfs/pte-academic-pdfs/PTE-Academic-Test-Taker-Score-Guide.pdf
 
-Pearson's Reading overview says one fill-in task is integrated, while the detailed Dropdown section and current Score Guide list Reading only. PTEpath records that wording conflict and does not infer a Writing contribution. Format and score-guide wording must be reviewed periodically.
+Pearson's Reading overview says one fill-in task is integrated, while the detailed Dropdown section lists Reading only. PTEpath uses the current visible Dropdown label, records that wording conflict and does not infer a Writing contribution. Format and score-guide wording must be reviewed periodically.
+
+The PTEpath top task bar provides direct keyboard- and touch-accessible entry to all seven available Reading/Writing practice types. Reading items use app practice defaults because Pearson applies a Reading section clock; Summarise Written Text uses the official 10-minute and 5–75-word form boundary, and Write Essay uses the official 20-minute and 200–300-word form boundary. PTEpath does not claim that its deterministic checks reproduce Pearson's scoring engine.
 
 ## Scoring and timer boundaries
 

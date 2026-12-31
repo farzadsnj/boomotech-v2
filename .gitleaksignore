@@ -1,0 +1,2 @@
+# Synthetic replacement password used only in the isolated administrator-bootstrap regression test.
+59e6643c27da58b409331c9164d58e2ceee3f3de:src/lib/auth/admin-bootstrap.integration.test.ts:generic-api-key:12

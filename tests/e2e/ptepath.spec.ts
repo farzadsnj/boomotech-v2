@@ -29,8 +29,11 @@ test.describe("PTEpath learning workspace", () => {
 
   test("uses the distinct PTEpath shell and safe guest account links", async ({ page }) => {
     await page.goto("/learning/pte-academic");
-    await expect(page.getByRole("link", { name: "PTEpath home" })).toBeVisible();
+    await expect(page.locator('a[href="/learning/pte-academic"]').first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: /Let’s make progress, Learner/ })).toBeVisible();
+    const quickPractice = page.getByRole("navigation", { name: "Quick practice tasks" });
+    await expect(quickPractice.getByRole("button")).toHaveCount(7);
+    await expect(quickPractice.getByRole("button", { name: /Start Fill in the Blanks \(Dropdown\)$/ })).toBeVisible();
     await expect(page.locator(".site-header, .site-footer, [aria-label='Chat with BoomoTech']")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?returnTo=%2Flearning%2Fpte-academic");
     await page.getByRole("button", { name: "Create my study space" }).click();
@@ -77,9 +80,14 @@ test.describe("PTEpath learning workspace", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/learning\/pte-academic$/);
 
+    await page.getByRole("button", { name: /Start Reorder Paragraph$/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText("Reorder Paragraph");
+    await page.keyboard.press("Escape");
+
     await page.getByRole("link", { name: "Practice studio" }).click();
     await expect(page).toHaveURL(/\/learning\/pte-academic\/practice$/);
-    const readingSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Reading: Fill in the Blanks" }) });
+    const readingSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Fill in the Blanks (Drag and Drop)" }) });
     await readingSection.getByRole("button").first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("dialog")).toBeFocused();
@@ -102,6 +110,7 @@ test.describe("PTEpath learning workspace", () => {
       await page.setViewportSize(viewport);
       await page.goto("/learning/pte-academic");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await expect(page.getByRole("navigation", { name: "Quick practice tasks" })).toBeVisible();
       if (viewport.width === 390) await page.screenshot({ path: `${screenshots}/ptepath-mobile.png`, fullPage: true });
     }
   });

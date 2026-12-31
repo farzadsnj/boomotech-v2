@@ -2,8 +2,12 @@
   --ink: #173d56;
   --muted: #49687d;
   --line: #dce9f2;
-  --blue: #0c79d8;
-  --pale: #f3f9fd;
+  --blue: #0070b7;
+  --blue-hover: #005a94;
+  --success: #1b7651;
+  --warning: #9a6300;
+  --danger: #a23535;
+  --pale: #eaf5fb;
   min-height: 100vh;
   background: var(--pale);
   color: var(--ink);
@@ -23,7 +27,16 @@
   outline-offset: 3px;
 }
 .shell :focus-visible {
-  outline: 3px solid #0c79d8;
+  outline: 3px solid var(--blue);
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .skip {
   position: fixed;
@@ -67,7 +80,7 @@
   height: 37px;
   place-items: center;
   border-radius: 10px;
-  background: #0c79d8;
+  background: var(--blue);
   color: #fff;
   font-weight: 800;
 }
@@ -235,8 +248,100 @@
   color: #416a86;
   text-decoration: none;
 }
+.topbar a:hover,
+.topbar button:hover {
+  border-color: #8abbd8;
+  background: #eef8fd;
+  color: var(--blue-hover);
+}
 .save {
   letter-spacing: 0;
+}
+.taskbar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 12px 42px;
+  border-bottom: 1px solid var(--line);
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 8px 24px rgb(29 58 73 / 5%);
+  backdrop-filter: blur(12px);
+  max-width: 100%;
+  overflow: hidden;
+}
+.taskbarIntro {
+  display: flex;
+  min-width: 112px;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--ink);
+}
+.taskbarIntro small {
+  color: var(--blue);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+.taskbarIntro strong {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.taskbarTrack {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-color: #91bfd9 transparent;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  width: 100%;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+.taskbarTrack button {
+  display: grid;
+  min-width: 142px;
+  min-height: 50px;
+  align-content: center;
+  gap: 3px;
+  padding: 8px 11px;
+  border: 1px solid #bad8e8;
+  border-radius: 9px;
+  background: #f7fcff;
+  color: var(--ink);
+  cursor: pointer;
+  scroll-snap-align: start;
+  text-align: left;
+}
+.taskbarTrack button[data-skill="writing"] {
+  border-color: #c9c2e9;
+  background: #f9f7ff;
+}
+.taskbarTrack button:hover {
+  border-color: var(--blue);
+  background: #e5f4fc;
+  color: var(--blue-hover);
+}
+.taskbarTrack button[data-skill="writing"]:hover {
+  border-color: #6758a8;
+  background: #f1edff;
+  color: #4a3a8a;
+}
+.taskbarTrack button small {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.taskbarTrack button strong {
+  font-size: 10px;
+  line-height: 1.25;
 }
 .main {
   max-width: 1450px;
@@ -309,10 +414,14 @@
   padding: 11px 16px;
   border: 0;
   border-radius: 7px;
-  background: var(--ink);
+  background: var(--blue);
   color: #fff;
   font-weight: 750;
   text-decoration: none;
+}
+.heroButton:hover,
+.primary:hover {
+  background: var(--blue-hover);
 }
 .heroArt {
   position: absolute;
@@ -682,12 +791,12 @@
   font-size: 11px;
 }
 .good {
-  background: #edf7fd;
-  color: #527b98;
+  background: #eaf7f1;
+  color: var(--success);
 }
 .bad {
-  background: #fbf0ed;
-  color: #a56354;
+  background: #fff0ef;
+  color: var(--danger);
 }
 .collocations {
   width: 100%;
@@ -761,7 +870,7 @@
 }
 .danger {
   background: #fff !important;
-  color: #9b3d3d !important;
+  color: var(--danger) !important;
   border: 1px solid #d7a9a9 !important;
 }
 .modalBackdrop {
@@ -922,6 +1031,22 @@
   background: #fff;
   color: var(--ink);
 }
+@media (max-width: 1300px) and (min-width: 1101px) {
+  .taskbar {
+    gap: 10px;
+    padding-inline: 24px;
+  }
+  .taskbarIntro {
+    min-width: 92px;
+  }
+  .taskbarTrack {
+    gap: 6px;
+  }
+  .taskbarTrack button {
+    min-width: 112px;
+    padding-inline: 9px;
+  }
+}
 @media (max-width: 1100px) {
   .heroArt {
     right: -25px;
@@ -979,6 +1104,9 @@
     height: 65px;
     padding: 0 24px;
   }
+  .taskbar {
+    padding-inline: 24px;
+  }
   .dashboardGrid,
   .lower {
     grid-template-columns: 1fr;
@@ -1021,6 +1149,22 @@
   .topbar > span,
   .topbar .save {
     display: none;
+  }
+  .taskbar {
+    display: block;
+    padding: 9px 14px 7px;
+  }
+  .taskbarIntro {
+    display: none;
+  }
+  .taskbarTrack {
+    gap: 7px;
+    padding-bottom: 5px;
+    contain: inline-size;
+  }
+  .taskbarTrack button {
+    min-width: 128px;
+    min-height: 48px;
   }
   .main {
     padding: 24px 14px;

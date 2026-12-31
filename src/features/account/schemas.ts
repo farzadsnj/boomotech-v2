@@ -14,4 +14,10 @@ export const passwordChangeSchema = z.object({
   if (value.currentPassword === value.newPassword) context.addIssue({ code: "custom", path: ["newPassword"], message: "Choose a password different from your current password." });
 });
 
+export const accountDeactivationSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password.").max(128, "Password is too long."),
+  confirmation: z.literal("DEACTIVATE", { error: "Type DEACTIVATE to confirm." }),
+}).strict();
+
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+export type AccountDeactivationInput = z.infer<typeof accountDeactivationSchema>;

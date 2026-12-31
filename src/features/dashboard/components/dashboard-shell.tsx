@@ -122,7 +122,7 @@ export function DashboardShell({ breadcrumbs, children, initialTheme, role, user
           <NotificationCentre />
           <button aria-label={`Use ${theme === "light" ? "dark" : "light"} dashboard theme`} aria-pressed={theme === "dark"} className="dashboard-theme-toggle" onClick={toggleTheme} type="button"><DashboardIcon name={theme === "light" ? "moon" : "sun"} /><span>{theme === "light" ? "Dark" : "Light"} theme</span></button>
           <details className="dashboard-account-menu" ref={accountMenu}>
-            <summary aria-label={`Open account menu for ${user.name}`}><span className="dashboard-account-menu__avatar" aria-hidden="true">{initials(user.name)}</span><span className="dashboard-account-menu__identity"><strong>{user.name}</strong><small>{role === "admin" ? "Administrator" : "Customer account"}</small></span><DashboardIcon name="chevron" /></summary>
+            <summary><span className="sr-only">Open account menu for </span><span className="dashboard-account-menu__avatar" aria-hidden="true">{initials(user.name)}</span><span className="dashboard-account-menu__identity"><strong>{user.name}</strong><small>{role === "admin" ? "Administrator" : "Customer account"}</small></span><DashboardIcon name="chevron" /></summary>
             <div className="dashboard-account-menu__panel"><p><strong>{user.name}</strong><span>{user.email}</span></p><Link href={accountHref}>Account settings</Link>{role === "admin" ? <Link href="/admin/mfa/recovery">MFA recovery codes</Link> : null}<SignOutButton admin={role === "admin"} /></div>
           </details>
         </div>

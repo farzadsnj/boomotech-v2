@@ -15,7 +15,7 @@ import {
 } from "./exercise-bank";
 import { adjacentPairScore, writingFormChecks } from "./logic";
 import { localDateInTimeZone, prioritiseMistakes } from "./planning";
-import { pteTaskTypes, taskLabels, type PteExercise } from "./types";
+import { compactTaskLabels, pteTaskTypes, taskLabels, type PteExercise, type PteTaskType } from "./types";
 import type {
   LearningAttempt,
   LearningDraft,
@@ -184,6 +184,10 @@ export function PtePathApp({
     },
   ];
   const current = slides[slide];
+  const startTask = (task: PteTaskType) => {
+    const exercise = exercisesByTask(task)[0];
+    if (exercise) open(exercise);
+  };
   return (
     <div className={s.shell}>
       <a className={s.skip} href="#pte-main">
@@ -191,11 +195,10 @@ export function PtePathApp({
       </a>
       <aside className={s.sidebar}>
         <Link
-          aria-label="PTEpath home"
           className={s.brand}
           href={PTE_RETURN_PATH}
         >
-          <span className={s.brandIcon}>p↗</span>PTE
+          <span aria-hidden="true" className={s.brandIcon}>p↗</span>PTE
           <span className={s.brandLight}>path</span>
         </Link>
         <Link className={s.by} href="/">
@@ -238,13 +241,12 @@ export function PtePathApp({
           <span>Study settings</span>
         </Link>
         <Link
-          aria-label="BoomoTech account settings"
           className={s.profile}
           href={
             user ? "/dashboard/settings" : authHref("/login", PTE_RETURN_PATH)
           }
         >
-          <span className={s.avatar}>{initials(user?.name)}</span>
+          <span aria-hidden="true" className={s.avatar}>{initials(user?.name)}</span>
           <span>
             <strong>{user?.name ?? "Guest preview"}</strong>
             <small>{user?.email ?? "Use a BoomoTech account"}</small>
@@ -273,6 +275,22 @@ export function PtePathApp({
             )}
           </div>
         </header>
+        <nav aria-label="Quick practice tasks" className={s.taskbar}>
+          <span className={s.taskbarIntro}>
+            <small>QUICK PRACTICE</small>
+            <strong>Choose a task</strong>
+          </span>
+          <div className={s.taskbarTrack}>
+            {pteTaskTypes.map((task) => {
+              const writing = task === "summarise-written-text" || task === "write-essay";
+              return <button data-skill={writing ? "writing" : "reading"} key={task} onClick={() => startTask(task)} type="button">
+                <small>{writing ? "Writing" : "Reading"}</small>
+                <strong>{compactTaskLabels[task]}</strong>
+                <span className={s.visuallyHidden}>Start {taskLabels[task]}</span>
+              </button>;
+            })}
+          </div>
+        </nav>
         <main className={s.main} id="pte-main" tabIndex={-1}>
           {initialView === "dashboard" ? (
             <>

@@ -237,7 +237,7 @@ test.describe("database-backed accounts", () => {
     await expect(page.locator(".dashboard-settings-form__success")).toHaveText("Your account name has been updated.");
 
     await page.getByRole("button", { name: "Change password" }).click();
-    await expect(page.locator('input[name="currentPassword"]')).toBeFocused();
+    await expect(page.locator('#current-password')).toBeFocused();
     await expect(page.getByText("Enter your current password.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Use password recovery" })).toHaveAttribute("href", "/forgot-password");
     await expect(page.getByRole("button", { name: "Sign out all devices" })).toBeVisible();
@@ -435,6 +435,22 @@ test.describe("database-backed accounts", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     customer.password = replacementPassword;
+  });
+
+  test("lets a customer deactivate their own account and revokes sign-in", async ({ page }) => {
+    await page.goto("/dashboard/settings");
+    await expect(page.getByRole("heading", { name: "Deactivate account" })).toBeVisible();
+    await page.getByLabel("Current password").last().fill(customer.password);
+    await page.getByLabel("Type DEACTIVATE to confirm").fill("DEACTIVATE");
+    await page.getByRole("button", { name: "Deactivate my account" }).click();
+    await expect(page).toHaveURL(/\/login\?deactivated=true$/);
+    await expect(page.getByRole("status")).toContainText("Your account is deactivated");
+    await page.getByLabel("Email address").fill(customer.email);
+    await page.locator('input[name="password"]').fill(customer.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator(".auth-form__error[role='alert']")).toHaveText("The sign-in details could not be verified.");
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login\?next=/);
   });
 
   test("account screens have no serious accessibility violations", async ({ page }) => {

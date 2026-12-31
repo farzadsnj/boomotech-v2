@@ -1,4 +1,5 @@
 type SecurityEvent =
+  | "account_self_deactivated"
   | "authentication_failed"
   | "authentication_lockout"
   | "authorization_denied"
