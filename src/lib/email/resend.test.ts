@@ -16,7 +16,10 @@ describe("server email transport", () => {
   });
 
   it("requires a server-only Resend key", async () => {
+    delete process.env.RESEND_API_KEY;
+    const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected provider call"));
     await expect(sendEmailWithResend(message)).rejects.toBeInstanceOf(EmailTransportConfigurationError);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("normalizes recipients and keeps reply-to optional", async () => {

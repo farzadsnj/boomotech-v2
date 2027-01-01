@@ -47,6 +47,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Audit production dependencies
         run: pnpm audit --prod
+      - name: Audit development dependencies
+        run: pnpm audit --dev
       - name: Validate server shell scripts
         run: shellcheck scripts/server/*.sh scripts/deploy-production.sh
 

@@ -313,6 +313,8 @@ test("blog articles expose canonical, Open Graph, updated and structured metadat
 });
 
 test("representative pages and chatbot pass automated accessibility checks", async ({ page }) => {
+  // The eleven page scans and the chatbot scan share one Playwright time budget.
+  test.setTimeout(90_000);
   for (const path of ["/", "/services", "/services/cybersecurity", "/solutions/home-office-individuals", "/solutions/small-business", "/tools/it-health-check", "/booking", "/pricing", "/learning", "/blog", "/blog/essential-it-support-checklist-small-business"]) { await page.goto(path); await page.waitForTimeout(900); expect((await new AxeBuilder({ page }).analyze()).violations.filter(({ impact }) => impact === "critical" || impact === "serious")).toEqual([]); }
   await page.goto("/"); await page.getByRole("button", { name: "Chat with BoomoTech" }).click(); await page.waitForTimeout(300); expect((await new AxeBuilder({ page }).include(".chat-panel").analyze()).violations.filter(({ impact }) => impact === "critical" || impact === "serious")).toEqual([]);
 });

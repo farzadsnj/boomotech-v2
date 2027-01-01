@@ -51,6 +51,7 @@ jobs:
           AUTH_FROM_EMAIL: BoomoTech <noreply@send.boomotech.com.au>
           BOOKING_NOTIFICATION_EMAIL: ci-only@example.test
           BOOKING_FROM_EMAIL: BoomoTech <noreply@send.boomotech.com.au>
+          BOOKING_TRUST_PROXY: "true"
       - run: pnpm db:migrate
       - run: pnpm lint
       - run: pnpm typecheck

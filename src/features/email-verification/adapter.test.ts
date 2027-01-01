@@ -7,7 +7,11 @@ describe("verification email adapter", () => {
   afterEach(() => { vi.restoreAllMocks(); delete process.env.RESEND_API_KEY; delete process.env.AUTH_FROM_EMAIL; delete process.env.AUTH_EMAIL_CAPTURE_PATH; });
 
   it("requires server-side provider configuration", async () => {
+    delete process.env.AUTH_EMAIL_CAPTURE_PATH;
+    delete process.env.AUTH_FROM_EMAIL;
+    const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected provider call"));
     await expect(deliverVerificationEmail(message)).rejects.toBeInstanceOf(VerificationEmailConfigurationError);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("builds plain-text and escaped branded HTML", async () => {
