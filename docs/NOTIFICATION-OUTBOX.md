@@ -14,7 +14,7 @@ This outbox is separate from dashboard notification state. The in-app notificati
 
 The worker processes `BOOKING_CREATED`, `BOOKING_CUSTOMER_ACK`, `REQUEST_ADMIN_REPLY`, `REQUEST_CUSTOMER_REPLY` and `REQUEST_RESOLVED`. It claims one eligible row inside a transaction with `FOR UPDATE SKIP LOCKED`, changes it to `processing`, increments the attempt count, and commits the claim before contacting Resend. A second worker skips that claim. Stale claims become eligible again after 15 minutes.
 
-Resend receives the unique outbox dedupe key as its idempotency key. This protects the small crash window after provider acceptance and before the row is marked `sent`. A failure records only a generic error class, schedules bounded exponential backoff, and becomes permanently `failed` after five attempts. Customer names, addresses and message bodies are never written to worker logs.
+New requests enqueue `BOOKING_CREATED` for the configured inbox and `BOOKING_CUSTOMER_ACK` for the customer. Resend receives the unique outbox dedupe key as its idempotency key. A valid provider ID is required for acceptance. The restricted worker log records `ticket_mail_accepted` with that ID. A failure records a bounded category, HTTP status and approved machine code where available, schedules exponential backoff and becomes `failed` after five attempts. Check delivery separately in Resend. No address, message or token belongs in worker logs.
 
 Before claiming new work, the worker recovers claims that have remained `processing` for more than 15 minutes. A stale claim below five attempts becomes retryable and may use its remaining bounded attempt. A stale claim already at five attempts becomes terminally `failed`, clears its processing timestamp and records only `stale-claim-exhausted`. A terminal `BOOKING_CREATED` claim also marks the booking notification state failed. Recovery and selection run inside the same row-locking transaction, and delivery retains the original Resend idempotency key.
 
@@ -26,18 +26,29 @@ Guest administrator responses are emailed to the address saved with the request 
 DATABASE_URL=postgresql://...
 RESEND_API_KEY=...
 BOOKING_NOTIFICATION_EMAIL=...
-BOOKING_FROM_EMAIL="BoomoTech <verified-sender@example.com>"
+BOOKING_FROM_EMAIL="BoomoTech <noreply@send.boomotech.com.au>"
 CUSTOMER_REPLY_TO_EMAIL=
 SITE_URL=https://boomotech.com.au
 ```
 
 ## Operator commands
 
+For local development with no inherited DATABASE_URL the scripts load Next development files before importing the database. Production must use the protected service environment. `pnpm notifications:check` does not claim any work. `pnpm notifications:process` sends **all eligible work up to the batch limit**, so inspect the queue and approve recipients first. Never use a live queue as a smoke test.
+
+Read-only aggregate check in the intended database:
+
+```sql
+SELECT kind, status, attempts, count(*) AS total
+FROM notification_outbox GROUP BY kind, status, attempts ORDER BY kind, status, attempts;
+```
+
+For older terminal failures, pause the timer under an approved maintenance window and wait for any running service to finish. Reconcile the exact row and original key against Resend Logs/Emails first. Exclude accepted, uncertain and already-sent messages. Idempotency expires at the provider, so never bulk replay a backlog. For a confirmed unsent failed row only, use a parameterised transaction targeting that row ID and kind with status = 'failed', reset attempts to zero, set status = 'retry', next_attempt_at = now(), processing_started_at = NULL and last_error = NULL. Retain the existing dedupe key. Check exactly one row changed before committing. Verify the next worker result and provider ID before resuming normal processing. A missing historical acknowledgement is not a failed row and requires separate review.
+
 Run the preflight without sending email:
 
 ```bash
 cd /var/www/boomotech
-sudo -u boomotechhost -H bash -lc 'set -a; source /var/www/boomotech/.env.production; set +a; pnpm notifications:check'
+sudo systemd-run --wait --pipe --collect -p User=boomotechhost -p WorkingDirectory=/var/www/boomotech -p EnvironmentFile=/var/www/boomotech/.env.production -p Environment=NODE_ENV=production /var/www/boomotech/node_modules/.bin/tsx scripts/check-notification-worker.ts
 ```
 
 The check validates the required delivery variables, PostgreSQL URL, database connection and required outbox columns. It never sends email or prints the database URL, API key, passwords or customer data. The real worker repeats the delivery-variable validation before it can claim a row, and the systemd service runs the complete preflight as `ExecStartPre`.
@@ -72,7 +83,7 @@ Review `/var/www/boomotech/.env.production` before installation. Create it from 
 
 ## Monitoring and recovery
 
-The daily host monitor reports timer enabled/active state, the latest systemd worker result, and aggregate pending, retrying, permanently failed and oldest-active values. It never prints notification content or customer details. Investigate failures through generic worker state plus restricted provider logs. Correct the configuration or provider issue, then reset only reviewed failed rows to `retry` with `next_attempt_at=now()`; do not delete the booking.
+The daily host monitor reports timer enabled/active state, the latest systemd worker result, and aggregate pending, retrying, permanently failed and oldest-active values. It never prints notification content or customer details. Use the reconciliation procedure above for terminal failures.
 
 Rollback the timer without changing request data:
 

@@ -341,4 +341,49 @@ describe("database-backed account authentication", () => {
     const replayChallenge = responseCookie(replayLogin, "two_factor");
     expect((await call("/two-factor/verify-backup-code", { code: replacementCodes[0], trustDevice: false }, replayChallenge)).status).toBe(401);
   });
+
+  it("routes signup, explicit resend and reset through Resend while keeping rejected requests private", async () => {
+    await db.delete(rateLimitTable);
+    vi.stubEnv("AUTH_EMAIL_CAPTURE_PATH", "");
+    vi.stubEnv("AUTH_FROM_EMAIL", "BoomoTech <verified@send.boomotech.com.au>");
+    vi.stubEnv("RESEND_API_KEY", "synthetic-test-only");
+    const provider = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: crypto.randomUUID() }));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const accepted = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    try {
+      const email = "mail-flow@example.test";
+      const password = "SyntheticPassword98";
+      expect((await call("/sign-up/email", { name: "Email Test", email, password })).status).toBe(200);
+      expect((await call("/sign-in/email", { email, password })).status).toBe(403);
+      expect(provider).toHaveBeenCalledOnce();
+      expect((await call("/send-verification-email", { email })).status).toBe(200);
+      const reset = { email: "taylor@example.com", redirectTo: "/reset-password" };
+      expect((await call("/request-password-reset", reset)).status).toBe(200);
+      expect(provider.mock.calls.map(([url, init]) => {
+        const data = JSON.parse(String(init?.body));
+        return [url, data.from, data.to[0], data.subject];
+      })).toEqual([
+        ["https://api.resend.com/emails", process.env.AUTH_FROM_EMAIL, email, "Verify your BoomoTech email address"],
+        ["https://api.resend.com/emails", process.env.AUTH_FROM_EMAIL, email, "Verify your BoomoTech email address"],
+        ["https://api.resend.com/emails", process.env.AUTH_FROM_EMAIL, reset.email, "Reset your BoomoTech password"],
+      ]);
+      expect(accepted.mock.calls.filter(([line]) => String(line).includes("auth_mail_accepted"))).toHaveLength(3);
+      provider.mockImplementation(async () => Response.json({ name: "validation_error", message: "private provider detail" }, { status: 422 }));
+      for (const [endpoint, body] of [["/send-verification-email", { email }], ["/request-password-reset", reset]] as const) {
+        const rejected = await call(endpoint, body);
+        const unknown = await call(endpoint, { ...body, email: "missing-mail@example.test" });
+        expect(rejected.status).toBe(200);
+        expect(await rejected.json()).toEqual(await unknown.json());
+      }
+      expect(provider).toHaveBeenCalledTimes(5);
+      const logs = JSON.stringify([warning.mock.calls, accepted.mock.calls]);
+      expect(logs).toContain("validation_error");
+      expect(logs).not.toMatch(/private provider detail|@example.test|synthetic-test-only|token=|SyntheticPassword98/);
+    } finally {
+      provider.mockRestore();
+      warning.mockRestore();
+      accepted.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
 });

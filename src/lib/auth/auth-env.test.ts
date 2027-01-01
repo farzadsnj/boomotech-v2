@@ -28,11 +28,13 @@ describe("authentication environment validation", () => {
     const environment = {
       NODE_ENV: "production", SITE_URL: "https://boomotech.com.au", BETTER_AUTH_URL: "https://boomotech.com.au",
       BETTER_AUTH_SECRET: "a-private-test-value-with-32-characters", DATABASE_URL: "postgresql://app:private@db.internal/boomotech",
-      RESEND_API_KEY: "test-key", AUTH_FROM_EMAIL: "BoomoTech <noreply@example.test>",
-      BOOKING_NOTIFICATION_EMAIL: "requests@example.test", BOOKING_FROM_EMAIL: "BoomoTech <noreply@example.test>",
+      RESEND_API_KEY: "test-key", AUTH_FROM_EMAIL: "BoomoTech <noreply@send.boomotech.com.au>",
+      BOOKING_NOTIFICATION_EMAIL: "requests@example.test", BOOKING_FROM_EMAIL: "BoomoTech <noreply@send.boomotech.com.au>",
       BOOKING_TRUST_PROXY: "true",
     };
     expect(validateProductionEnvironment(environment)).toEqual({ authUrl: "https://boomotech.com.au", siteUrl: "https://boomotech.com.au" });
+    expect(() => validateProductionEnvironment({ ...environment, AUTH_FROM_EMAIL: "BoomoTech send.boomotech.com.au" })).toThrow(/AUTH_FROM_EMAIL/);
+    expect(() => validateProductionEnvironment({ ...environment, BOOKING_FROM_EMAIL: "sender@boomotech.com.au" })).toThrow(/BOOKING_FROM_EMAIL/);
     expect(() => validateProductionEnvironment({ ...environment, BETTER_AUTH_URL: "http://localhost:3000" })).toThrow(/must (?:match the production SITE_URL origin|be https:\/\/boomotech\.com\.au)/);
     expect(() => validateProductionEnvironment({ ...environment, ADMIN_TEMP_PASSWORD: "must-be-removed" })).toThrow(/remove ADMIN_TEMP_PASSWORD/);
     expect(() => validateProductionEnvironment({ ...environment, AUTH_E2E_DATABASE_PATH: ".test-db/production-must-not-use-this" })).toThrow(/test-only AUTH_E2E_DATABASE_PATH/);

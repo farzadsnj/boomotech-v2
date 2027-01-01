@@ -25,7 +25,7 @@ export function ResendVerificationForm({ returnTo }: { returnTo?: string }) {
           : "Verification email is temporarily unavailable. Your request was not reported as sent; try again after the email service is restored.");
         return;
       }
-      setMessage("If an unverified account matches that address, a new link will be sent. Check your inbox and spam folder.");
+      setMessage("If an unverified account matches that address, check your inbox and spam folder for a new link. If nothing arrives after a few minutes, try again or contact support.");
     } catch {
       setError("Verification email is temporarily unavailable. Your request was not reported as sent; try again later.");
     } finally {

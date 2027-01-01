@@ -39,7 +39,7 @@ export function ForgotPasswordForm({ returnTo }: { returnTo?: string }) {
     } finally { setPending(false); }
   }
 
-  if (complete) return <div className="auth-result" role="status"><p>If an account matches that address, password-reset instructions will arrive by email. The message may take a few minutes.</p><Link className="auth-submit" href={authHref("/login", safeReturn)}>Return to sign in</Link></div>;
+  if (complete) return <div className="auth-result" role="status"><p>If an account matches that address, check your inbox and spam folder for reset instructions. If nothing arrives after a few minutes, try again or contact support.</p><Link className="auth-submit" href={authHref("/login", safeReturn)}>Return to sign in</Link></div>;
   return <form className="auth-form" noValidate onSubmit={submit} ref={formRef}>
     <p>Enter the verified email address used for your BoomoTech account. Administrator password recovery preserves the existing MFA requirement.</p>
     {formError ? <p className="auth-form__error" role="alert">{formError}</p> : null}

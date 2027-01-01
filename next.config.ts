@@ -13,6 +13,8 @@ const tokenPageHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Development access logs otherwise include single-use recovery links.
+  logging: { incomingRequests: { ignore: [/^\/(?:api\/auth\/)?(?:verify-email|reset-password)(?:[/?]|$)/] } },
   agentRules: false,
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite"],

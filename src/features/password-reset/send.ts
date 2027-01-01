@@ -12,7 +12,7 @@ export async function sendAccountPasswordResetEmail(input: { user: { email: stri
   const supplied = new URL(input.callbackURL ?? "/reset-password", getBetterAuthUrl());
   const returnTo = validatedReturnPath(supplied.searchParams.get("returnTo"));
   resetUrl.searchParams.set("callbackURL", returnTo ? `/reset-password?returnTo=${encodeURIComponent(returnTo)}` : "/reset-password");
-  await deliverPasswordResetEmail({
+  return deliverPasswordResetEmail({
     kind: "password-reset",
     to: input.user.email,
     name: input.user.name,
