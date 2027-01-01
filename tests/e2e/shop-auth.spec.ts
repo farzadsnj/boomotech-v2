@@ -162,7 +162,7 @@ test.describe("database-backed accounts", () => {
     await expect(page.getByText("Your email address is verified")).toBeVisible();
     await expect(page.getByRole("heading", { name: `Welcome, ${customer.name}` })).toBeVisible();
     await expect(page.locator("#dashboard-content").getByText(customer.email)).toBeVisible();
-    await expect(page.getByRole("link", { name: /Total requests: 0/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Total requests 0", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "No requests yet" })).toBeVisible();
     const customerNavigation = page.locator(".dashboard-sidebar");
     await expect(customerNavigation.getByRole("link", { name: "My requests" })).toBeVisible();
@@ -201,7 +201,7 @@ test.describe("database-backed accounts", () => {
     requestReference = referenceText?.match(/BT-[A-F0-9]{10}/)?.[0] ?? "";
     expect(requestReference).toMatch(/^BT-[A-F0-9]{10}$/);
     await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: /Total requests: 1/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Total requests 1", exact: true })).toBeVisible();
     await expect(page.getByText(requestReference, { exact: true })).toBeVisible();
     await expect(page.locator(".customer-request-card__description").getByText(/Several office computers need support/)).toBeVisible();
     await page.getByRole("button", { name: "Edit request" }).click();

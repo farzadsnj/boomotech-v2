@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import nextEnv from "@next/env";
 import {
   NotificationWorkerConfigurationError,
   validateNotificationWorkerDatabaseEnvironment,
@@ -8,6 +9,7 @@ import {
 let closeDatabase: (() => Promise<void>) | undefined;
 
 try {
+  if (!process.env.DATABASE_URL && process.env.NODE_ENV !== "production") nextEnv.loadEnvConfig(process.cwd(), true);
   validateNotificationWorkerEnvironment();
   validateNotificationWorkerDatabaseEnvironment();
 

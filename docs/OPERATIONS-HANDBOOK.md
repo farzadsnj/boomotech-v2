@@ -277,7 +277,7 @@ SITE_INDEXING_ENABLED=false
 DATABASE_URL=postgres://boomotech:boomotech@localhost:5433/boomotech
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=replace-with-a-private-random-value-at-least-32-characters
-AUTH_FROM_EMAIL=BoomoTech <verified-local-test-sender@example.test>
+AUTH_FROM_EMAIL="BoomoTech <noreply@send.boomotech.com.au>"
 EMAIL_VERIFICATION_TTL_MINUTES=60
 PASSWORD_RESET_TTL_MINUTES=60
 
@@ -514,7 +514,7 @@ Operational terminology maps to the established database values: `AWAITING_USER`
 Configure these server-only values with a Resend sender that has been verified for authentication email:
 
 ```env
-AUTH_FROM_EMAIL=BoomoTech <noreply@send.boomotech.com.au>
+AUTH_FROM_EMAIL="BoomoTech <noreply@send.boomotech.com.au>"
 RESEND_API_KEY=re_replace_with_real_key
 EMAIL_VERIFICATION_TTL_MINUTES=60
 PASSWORD_RESET_TTL_MINUTES=60
@@ -522,13 +522,15 @@ PASSWORD_RESET_TTL_MINUTES=60
 
 `AUTH_FROM_EMAIL` is logically separate from `BOOKING_FROM_EMAIL`. The same Resend API key may be used, but sender permissions and templates remain isolated in code. Never configure `AUTH_EMAIL_CAPTURE_PATH` in production; that variable exists only for automated tests. Confirm signup, verification, forgot-password, reset, expiry, reuse rejection, resend cooldown, session revocation and dashboard blocking before launch.
 
-The application must not report an authentication email as sent when Resend rejects it. Verification and password-reset delivery failures now propagate as controlled provider errors and create redacted `security_dependency_unavailable` events. The public response contains no recipient address, provider body, key or token. The resend form displays a temporary-delivery error instead of a false success message.
+Signup, explicit verification resend and password recovery use the same Resend transport. Ordinary sign-in does not send email. The provider adapter rejects delivery failures and records a redacted `security_dependency_unavailable` event at the authentication boundary. Public responses stay generic for eligible and unknown accounts even on provider failure. HTTP 200 means the request was processed. Only `auth_mail_accepted` with a provider ID indicates acceptance. Check Resend Emails separately for delivery, delay, suppression or bounce and check the controlled mailbox for receipt.
+
+Local development: set the quoted sender above and a server-only sending key in ignored `.env.local`. Check inherited environment variables first, then `.env.development.local`, `.env.local`, `.env.development` and `.env` in priority order. Restart `pnpm dev` after edits, visit `/login` and inspect the server's `auth_mail_preflight` booleans. Key presence does not prove authorisation. Verify key scope for the sending subdomain in Resend. Use the account email at `/forgot-password` for one approved test, the username at `/admin/login` for administrator login and the enrolled MFA method for the challenge. Open local links on the same machine. Never share links, request payloads or environment contents.
 
 Before relying on authentication email, confirm the exact `AUTH_FROM_EMAIL` domain is marked **Verified for sending** in the Resend dashboard. Check every DNS record shown by Resend, not only DKIM. A default Resend return path normally requires the provider-supplied MX and SPF TXT records in addition to DKIM. Use the precise record names/values shown for the selected Resend domain; do not infer or copy records from another domain. A non-empty API key and sender variable do not prove that the sender domain is authorised.
 
 Safe delivery triage:
 
-1. Review redacted service logs for `dependency=authentication_email` and `reason=configuration|delivery`; do not paste tokens or recipient addresses into tickets.
+1. Filter restricted logs for `dependency=authentication_email`, operation and correlation ID. A configuration error occurs locally. DNS, network, TLS and timeout failures can occur before a response. A timeout can also leave acceptance uncertain. Check Resend Logs before retrying. HTTP 401/403 indicate authentication/permission issues, 422 validation, 429 rate/quota limits and 5xx provider availability. Only allowlisted codes and validated IDs cross the transport boundary. Never paste raw logs, links or email payloads into tickets.
 2. In Resend, confirm the configured API key belongs to the same team as the verified sender domain and inspect the email activity/rejection reason.
 3. Verify the current public DNS records against the Resend dashboard. DNS propagation alone cannot repair an incorrect host name.
 4. After the domain is verified, send one approved verification request to an owner-controlled test account and confirm receipt, one-time use and expiry.
@@ -540,7 +542,7 @@ Database storage works without email delivery. For real notifications, create an
 
 ```env
 BOOKING_NOTIFICATION_EMAIL=approved-destination@example.com
-BOOKING_FROM_EMAIL=BoomoTech <noreply@send.boomotech.com.au>
+BOOKING_FROM_EMAIL="BoomoTech <noreply@send.boomotech.com.au>"
 RESEND_API_KEY=re_replace_with_real_key
 ```
 

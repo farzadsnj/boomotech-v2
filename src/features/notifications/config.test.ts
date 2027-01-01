@@ -8,7 +8,7 @@ import {
 const validEnvironment = {
   RESEND_API_KEY: "server-only-test-key",
   BOOKING_NOTIFICATION_EMAIL: "requests@example.test",
-  BOOKING_FROM_EMAIL: "BoomoTech <noreply@example.test>",
+  BOOKING_FROM_EMAIL: "BoomoTech <noreply@send.boomotech.com.au>",
   SITE_URL: "https://boomotech.com.au",
 };
 
@@ -16,7 +16,7 @@ describe("notification worker configuration", () => {
   it("normalizes the public site origin without returning secret values in errors", () => {
     expect(validateNotificationWorkerEnvironment({ ...validEnvironment, SITE_URL: "https://boomotech.com.au/path" })).toMatchObject({
       adminEmail: "requests@example.test",
-      fromEmail: "BoomoTech <noreply@example.test>",
+      fromEmail: "BoomoTech <noreply@send.boomotech.com.au>",
       siteUrl: "https://boomotech.com.au",
     });
   });
@@ -25,6 +25,11 @@ describe("notification worker configuration", () => {
     const environment = { ...validEnvironment, [name]: "" };
     expect(() => validateNotificationWorkerEnvironment(environment)).toThrow(NotificationWorkerConfigurationError);
     expect(() => validateNotificationWorkerEnvironment(environment)).toThrow(name);
+  });
+
+  it("rejects invalid sender and recipient settings before a claim", () => {
+    expect(() => validateNotificationWorkerEnvironment({ ...validEnvironment, BOOKING_FROM_EMAIL: "BoomoTech send.boomotech.com.au" })).toThrow(/BOOKING_FROM_EMAIL/);
+    expect(() => validateNotificationWorkerEnvironment({ ...validEnvironment, BOOKING_NOTIFICATION_EMAIL: "missing-mailbox" })).toThrow(/BOOKING_NOTIFICATION_EMAIL/);
   });
 
   it("allows HTTP only for local preflight environments", () => {

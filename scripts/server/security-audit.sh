@@ -58,11 +58,11 @@ if has ufw; then
   if grep -Eqi '(^|[[:space:]])(80|443)(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN[[:space:]]+Anywhere([[:space:]]+\(v6\))?([[:space:]]|$)' <<<"$ufw_numbered"; then warn "UFW web ports" "Public 80/443 rule found; Cloudflare Tunnel normally makes it unnecessary."; else pass "UFW web ports" "No public 80/443 allow rule detected."; fi
   if grep -Eqi '(^|[[:space:]])3389(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN[[:space:]]+Anywhere' <<<"$ufw_numbered"; then fail "UFW RDP scope" "RDP is allowed from Anywhere; remove the rule or restrict it to an owner-approved management CIDR.";
   elif grep -Eqi '(^|[[:space:]])3389(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN' <<<"$ufw_numbered"; then
-    if [[ -n "$SSH_ALLOW_CIDR" ]] && grep -F "$SSH_ALLOW_CIDR" <<<"$ufw_numbered" | grep -Eq '(^|[[:space:]])3389(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN'; then warn "UFW RDP scope" "A restricted RDP rule matches the supplied management CIDR; confirm XRDP is intentionally retained."; else warn "UFW RDP scope" "A restricted RDP rule exists. Supply the owner-approved management CIDR to verify its scope."; fi
+    if [[ -n "$SSH_ALLOW_CIDR" ]] && grep -F "$SSH_ALLOW_CIDR" <<<"$ufw_numbered" | grep -E '(^|[[:space:]])3389(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN' >/dev/null; then warn "UFW RDP scope" "A restricted RDP rule matches the supplied management CIDR; confirm XRDP is intentionally retained."; else warn "UFW RDP scope" "A restricted RDP rule exists. Supply the owner-approved management CIDR to verify its scope."; fi
   else pass "UFW RDP scope" "No inbound RDP allow rule was detected."; fi
   if grep -Eqi '(^|[[:space:]])(22|OpenSSH)(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN[[:space:]]+Anywhere([[:space:]]+\(v6\))?([[:space:]]|$)' <<<"$ufw_numbered"; then fail "UFW SSH scope" "SSH is allowed from Anywhere; restrict it to the approved management source.";
   elif [[ -n "$SSH_ALLOW_CIDR" ]]; then
-    if grep -F "$SSH_ALLOW_CIDR" <<<"$ufw_numbered" | grep -Eq '(^|[[:space:]])(22|OpenSSH)(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN'; then pass "UFW SSH scope" "An SSH rule for the supplied management CIDR is present."; else fail "UFW SSH scope" "No SSH rule was found for BOOMOTECH_SSH_ALLOW_CIDR."; fi
+    if grep -F "$SSH_ALLOW_CIDR" <<<"$ufw_numbered" | grep -E '(^|[[:space:]])(22|OpenSSH)(/tcp)?([[:space:]]+\(v6\))?[[:space:]]+ALLOW IN' >/dev/null; then pass "UFW SSH scope" "An SSH rule for the supplied management CIDR is present."; else fail "UFW SSH scope" "No SSH rule was found for BOOMOTECH_SSH_ALLOW_CIDR."; fi
   else warn "UFW SSH scope" "Set BOOMOTECH_SSH_ALLOW_CIDR to verify the approved management source."; fi
   unexpected_public_rules="$(grep -Ei 'ALLOW IN[[:space:]]+Anywhere([[:space:]]+\(v6\))?$' <<<"$ufw_numbered" | sed -nE 's/^\[[[:space:]]*[0-9]+\][[:space:]]+(.+)[[:space:]]+ALLOW IN[[:space:]]+Anywhere([[:space:]]+\(v6\))?$/\1/p' | sed -E 's/[[:space:]]+\(v6\)$//; s/[[:space:]]+$//' | grep -Ev '^(OpenSSH|22(/tcp)?|80(/tcp)?|443(/tcp)?|3000(/tcp)?|3389(/tcp)?|5432(/tcp)?)$' | sort -u | paste -sd, - || true)"
   if [[ -n "$unexpected_public_rules" ]]; then warn "UFW unexpected public rules" "Review public ALLOW IN destination(s): $unexpected_public_rules."; else pass "UFW unexpected public rules" "No additional public ALLOW IN destination was detected."; fi
@@ -114,7 +114,7 @@ if systemctl is-enabled --quiet unattended-upgrades 2>/dev/null && systemctl is-
 for timer in apt-daily.timer apt-daily-upgrade.timer; do
   if systemctl is-enabled --quiet "$timer" 2>/dev/null; then pass "$timer" "Timer is enabled."; else fail "$timer" "Timer is not enabled."; fi
 done
-if apt-config dump 2>/dev/null | grep -Eq 'Unattended-Upgrade::Automatic-Reboot "false"'; then pass "Automatic reboot" "Automatic reboot is disabled."; else warn "Automatic reboot" "Could not confirm Automatic-Reboot false."; fi
+if apt-config dump 2>/dev/null | grep -E 'Unattended-Upgrade::Automatic-Reboot "false"' >/dev/null; then pass "Automatic reboot" "Automatic reboot is disabled."; else warn "Automatic reboot" "Could not confirm Automatic-Reboot false."; fi
 if [[ -e /var/run/reboot-required ]]; then warn "Pending reboot" "A reboot is required for installed updates."; else pass "Pending reboot" "No reboot-required marker is present."; fi
 
 if [[ $EUID -eq 0 ]] && has runuser && has psql; then
@@ -211,7 +211,7 @@ if curl --fail --silent --show-error --max-time 15 --output /dev/null "$PUBLIC_U
 if curl --fail --silent --show-error --max-time 10 --output /dev/null http://127.0.0.1:3000/; then pass "Local Next.js" "Loopback application request succeeded."; else fail "Local Next.js" "Loopback application request failed."; fi
 if curl --fail --silent --show-error --max-time 10 --output /dev/null http://127.0.0.1/; then pass "Local Nginx" "Loopback proxy request succeeded."; else fail "Local Nginx" "Loopback proxy request failed."; fi
 
-if timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -qx yes; then pass "Time synchronisation" "System clock is synchronised."; else warn "Time synchronisation" "NTP synchronisation was not confirmed."; fi
+if timedatectl show -p NTPSynchronized --value 2>/dev/null | grep -x yes >/dev/null; then pass "Time synchronisation" "System clock is synchronised."; else warn "Time synchronisation" "NTP synchronisation was not confirmed."; fi
 if systemctl is-active --quiet systemd-timesyncd 2>/dev/null; then
   pass "Time service" "systemd-timesyncd is active."
 elif systemctl is-active --quiet chrony 2>/dev/null || systemctl is-active --quiet chronyd 2>/dev/null; then

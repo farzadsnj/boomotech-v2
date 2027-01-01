@@ -1,4 +1,5 @@
 import { getBetterAuthUrl, requireBetterAuthSecret } from "../auth/auth-env";
+import { isMailbox, validSender } from "../email/address";
 
 const LOCAL_DATABASE_URL = "postgres://boomotech:boomotech@localhost:5433/boomotech";
 const PRODUCTION_ORIGIN = "https://boomotech.com.au";
@@ -47,6 +48,10 @@ export function validateProductionEnvironment(environment: Record<string, string
   for (const name of ["RESEND_API_KEY", "AUTH_FROM_EMAIL", "BOOKING_NOTIFICATION_EMAIL", "BOOKING_FROM_EMAIL"]) {
     requireValue(name, environment);
   }
+  for (const name of ["AUTH_FROM_EMAIL", "BOOKING_FROM_EMAIL"]) {
+    if (!validSender(environment[name]!)) throw new ApplicationConfigurationError(`Production configuration error: ${name} requires a mailbox on send.boomotech.com.au.`);
+  }
+  if (!isMailbox(environment.BOOKING_NOTIFICATION_EMAIL!.trim())) throw new ApplicationConfigurationError("Production configuration error: invalid BOOKING_NOTIFICATION_EMAIL.");
   if (environment.BOOKING_TRUST_PROXY?.trim().toLowerCase() !== "true") {
     throw new ApplicationConfigurationError("Production configuration error: BOOKING_TRUST_PROXY must be true behind the approved proxy.");
   }

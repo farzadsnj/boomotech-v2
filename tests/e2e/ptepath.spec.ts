@@ -29,7 +29,7 @@ test.describe("PTEpath learning workspace", () => {
 
   test("uses the distinct PTEpath shell and safe guest account links", async ({ page }) => {
     await page.goto("/learning/pte-academic");
-    await expect(page.getByRole("link", { name: "PTEpath home" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^PTE\s*path home$/i })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: /Let’s make progress, Learner/ })).toBeVisible();
     await expect(page.locator(".site-header, .site-footer, [aria-label='Chat with BoomoTech']")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?returnTo=%2Flearning%2Fpte-academic");

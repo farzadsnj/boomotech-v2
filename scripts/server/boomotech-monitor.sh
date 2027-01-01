@@ -93,7 +93,7 @@ if [[ -r "$ENV_FILE" ]]; then
   # shellcheck disable=SC1090
   source "$ENV_FILE"
   set +a
-  if [[ -n "${DATABASE_URL:-}" ]] && psql "$DATABASE_URL" --tuples-only --no-align --command='SELECT 1;' 2>/dev/null | grep -qx '1'; then
+  if [[ -n "${DATABASE_URL:-}" ]] && psql "$DATABASE_URL" --tuples-only --no-align --command='SELECT 1;' 2>/dev/null | grep -x '1' >/dev/null; then
     log "PostgreSQL application connection passed."
     section "Notification outbox"
     outbox_summary="$(psql "$DATABASE_URL" --tuples-only --no-align --field-separator='|' --command="SELECT count(*) FILTER (WHERE status = 'pending'), count(*) FILTER (WHERE status IN ('retry', 'processing')), count(*) FILTER (WHERE status = 'failed'), COALESCE(floor(EXTRACT(EPOCH FROM (now() - min(created_at) FILTER (WHERE status IN ('pending', 'retry', 'processing')))) / 60), 0)::bigint FROM notification_outbox;" 2>/dev/null || true)"
@@ -113,7 +113,7 @@ else
 fi
 
 section "Security posture"
-if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep '^Status: active' >/dev/null; then
   log "UFW is active."
 else
   critical "UFW is not active or its status is unavailable."

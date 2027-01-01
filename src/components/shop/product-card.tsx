@@ -8,7 +8,7 @@ export function ProductCard({ product, headingLevel = 3 }: { product: Product; h
   const category = categoryBySlug.get(product.category);
   return (
     <article className="product-card">
-      <Link className="product-card__link" href={`/shop/${product.slug}`} aria-label={`View ${product.name}`}>
+      <Link className="product-card__link" href={`/shop/${product.slug}`}>
         <div className="product-card__image"><Image alt="" aria-hidden="true" fill sizes="(max-width: 640px) 84vw, (max-width: 1024px) 42vw, 280px" src={product.image} /></div>
         <div className="product-card__body">
           <p className="product-card__category">{category?.name}</p>

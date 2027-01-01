@@ -20,14 +20,16 @@ const timeFormatter = new Intl.DateTimeFormat("en-AU", {
 });
 
 function ActivityEventLink({ event, compact = false }: { event: AdminRequestActivity["events"][number]; compact?: boolean }) {
+  const shortTitle = event.type === "created" ? "Received" : "Resolved";
+  const time = timeFormatter.format(event.at);
   return <Link
-    aria-label={`${event.title}, ${event.reference}, ${event.serviceLabel}, ${dateTimeFormatter.format(event.at)}`}
+    aria-label={compact ? `${event.reference} ${shortTitle} ${time}, ${event.serviceLabel}, ${dateTimeFormatter.format(event.at)}` : undefined}
     className={`activity-event activity-event--${event.type}`}
     href={event.href}
   >
     <span className="activity-event__dot" aria-hidden="true" />
-    <span><strong>{compact ? event.reference : event.title}</strong>{compact ? <small>{event.type === "created" ? "Received" : "Resolved"}</small> : <small>{event.reference} · {event.serviceLabel}</small>}</span>
-    {compact ? <time dateTime={event.at.toISOString()}>{timeFormatter.format(event.at)}</time> : null}
+    <span><strong>{compact ? event.reference : event.title}</strong>{compact ? <small>{shortTitle}</small> : <small>{event.reference} · {event.serviceLabel}</small>}</span>
+    {compact ? <time dateTime={event.at.toISOString()}>{time}</time> : null}
   </Link>;
 }
 

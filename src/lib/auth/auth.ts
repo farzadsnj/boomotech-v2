@@ -13,7 +13,17 @@ import { getBetterAuthUrl, requireBetterAuthSecret, usesSecureAuthenticationCook
 import { persistentLoginLockout } from "./login-lockout";
 import { passwordLengthProtection } from "./password-protection";
 import { administratorMfaEnforcement } from "./admin-mfa";
-import { requireAuthenticationEmailDelivery } from "./email-delivery";
+import { handleAuthenticationEmail } from "./email-delivery";
+import { validSender } from "@/lib/email/address";
+
+if (process.env.NODE_ENV === "development") {
+  console.info(JSON.stringify({
+    event: "auth_mail_preflight",
+    keyPresent: Boolean(process.env.RESEND_API_KEY?.trim()),
+    senderValid: validSender(process.env.AUTH_FROM_EMAIL ?? ""),
+    captureEnabled: Boolean(process.env.AUTH_EMAIL_CAPTURE_PATH?.trim() && process.env.AUTH_EMAIL_CAPTURE_MODE === "test"),
+  }));
+}
 
 const siteOrigin = getSiteUrl().origin;
 const authOrigin = getBetterAuthUrl().origin;
@@ -38,9 +48,9 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: passwordResetTtlMinutes() * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, token, url }) => {
-      await requireAuthenticationEmailDelivery("password-reset", async () => {
+      await handleAuthenticationEmail("password-reset", async () => {
         const callbackURL = new URL(url).searchParams.get("callbackURL") ?? undefined;
-        await sendAccountPasswordResetEmail({ user: { email: user.email, name: user.name }, token, callbackURL });
+        return sendAccountPasswordResetEmail({ user: { email: user.email, name: user.name }, token, callbackURL });
       });
     },
     password: { hash: hashPassword, verify: verifyPassword },
@@ -51,9 +61,9 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: verificationTtlMinutes() * 60,
     sendVerificationEmail: async ({ user, token, url }) => {
-      await requireAuthenticationEmailDelivery("verification", async () => {
+      await handleAuthenticationEmail("verification", async () => {
         const callbackURL = new URL(url).searchParams.get("callbackURL") ?? undefined;
-        await sendAccountVerificationEmail({ user: { id: user.id, email: user.email, name: user.name }, token, callbackURL });
+        return sendAccountVerificationEmail({ user: { id: user.id, email: user.email, name: user.name }, token, callbackURL });
       });
     },
   },

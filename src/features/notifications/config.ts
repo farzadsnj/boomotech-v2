@@ -1,3 +1,5 @@
+import { isMailbox, validSender } from "../../lib/email/address";
+
 export type NotificationWorkerConfiguration = {
   resendApiKey: string;
   adminEmail: string;
@@ -37,17 +39,21 @@ function validSiteUrl(environment: NotificationEnvironment) {
 function optionalReplyTo(environment: NotificationEnvironment) {
   const value = environment.CUSTOMER_REPLY_TO_EMAIL?.trim();
   if (!value) return undefined;
-  if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(value)) {
+  if (!isMailbox(value)) {
     throw new NotificationWorkerConfigurationError("Notification worker configuration has an invalid CUSTOMER_REPLY_TO_EMAIL.");
   }
   return value;
 }
 
 export function validateNotificationWorkerEnvironment(environment: NotificationEnvironment = process.env): NotificationWorkerConfiguration {
+  const adminEmail = requiredValue("BOOKING_NOTIFICATION_EMAIL", environment);
+  const fromEmail = requiredValue("BOOKING_FROM_EMAIL", environment);
+  if (!isMailbox(adminEmail)) throw new NotificationWorkerConfigurationError("Notification worker configuration has an invalid BOOKING_NOTIFICATION_EMAIL.");
+  if (!validSender(fromEmail)) throw new NotificationWorkerConfigurationError("BOOKING_FROM_EMAIL requires a sender mailbox on send.boomotech.com.au.");
   return {
     resendApiKey: requiredValue("RESEND_API_KEY", environment),
-    adminEmail: requiredValue("BOOKING_NOTIFICATION_EMAIL", environment),
-    fromEmail: requiredValue("BOOKING_FROM_EMAIL", environment),
+    adminEmail,
+    fromEmail,
     siteUrl: validSiteUrl(environment),
     customerReplyTo: optionalReplyTo(environment),
   };

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { bookingRequest, bookingRequestMessage, notificationOutbox, user } from "@/db/schema";
 import { serviceLabel } from "@/features/booking/booking-schema";
 import { validateNotificationWorkerEnvironment, type NotificationWorkerConfiguration } from "@/features/notifications/config";
-import { sendEmailWithResend, type ServerEmail } from "@/lib/email/resend";
+import { EmailTransportDeliveryError, sendEmailWithResend, type DeliveryReceipt, type ServerEmail } from "@/lib/email/resend";
 import { renderBrandedEmail } from "@/lib/email/template";
 import { customerRequestHref } from "@/features/requests/links";
 
@@ -156,14 +156,17 @@ async function markFailed(item: ClaimedNotification, error: unknown) {
   const permanent = item.attempts >= OUTBOX_MAX_ATTEMPTS;
   const delayMinutes = Math.min(60, 2 ** Math.max(0, item.attempts - 1));
   const nextAttemptAt = new Date(Date.now() + delayMinutes * 60_000);
-  const errorCode = error instanceof Error ? error.name.slice(0, 80) : "delivery-error";
+  const details = error instanceof EmailTransportDeliveryError ? error.diagnostics : undefined;
+  const errorCode = details ? [details.category, details.status, details.providerCode].filter(Boolean).join(":")
+    : error instanceof TypeError ? "TypeError" : "delivery-error";
+  console.warn(JSON.stringify({ event: "ticket_mail_failed", kind: item.kind, attempt: item.attempts, permanent, reason: errorCode, ...details }));
   await db.transaction(async (transaction) => {
     const updated = await transaction.update(notificationOutbox).set({ status: permanent ? "failed" : "retry", lastError: errorCode, nextAttemptAt, processingStartedAt: null, updatedAt: new Date() }).where(and(eq(notificationOutbox.id, item.id), eq(notificationOutbox.status, "processing"), eq(notificationOutbox.attempts, item.attempts), eq(notificationOutbox.processingStartedAt, item.processingStartedAt))).returning({ id: notificationOutbox.id });
     if (updated.length > 0 && permanent && item.kind === "BOOKING_CREATED") await transaction.update(bookingRequest).set({ notificationStatus: "failed", updatedAt: new Date() }).where(eq(bookingRequest.id, item.bookingId));
   });
 }
 
-export async function processNotificationOutbox(send: (message: ServerEmail) => Promise<void> = sendEmailWithResend, limit = OUTBOX_BATCH_SIZE) {
+export async function processNotificationOutbox(send: (message: ServerEmail) => Promise<void | DeliveryReceipt> = sendEmailWithResend, limit = OUTBOX_BATCH_SIZE) {
   const configuration = validateNotificationWorkerEnvironment();
   let sent = 0; let failed = 0;
   for (let index = 0; index < limit; index += 1) {
@@ -172,7 +175,8 @@ export async function processNotificationOutbox(send: (message: ServerEmail) => 
     try {
       const context = await contextFor(item);
       const email = buildNotificationEmail(item.kind, context, configuration);
-      await send({ ...email, from: configuration.fromEmail, idempotencyKey: item.dedupeKey });
+      const receipt = await send({ ...email, from: configuration.fromEmail, idempotencyKey: item.dedupeKey });
+      if (receipt) console.info(JSON.stringify({ event: "ticket_mail_accepted", kind: item.kind, ...receipt }));
       await markSent(item); sent += 1;
     } catch (error) {
       await markFailed(item, error); failed += 1;

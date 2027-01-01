@@ -3,8 +3,7 @@ import path from "node:path";
 import { EmailTransportConfigurationError, sendEmailWithResend } from "@/lib/email/resend";
 import { renderBrandedEmail } from "@/lib/email/template";
 
-export class VerificationEmailConfigurationError extends Error { name = "VerificationEmailConfigurationError"; }
-export class VerificationEmailDeliveryError extends Error { name = "VerificationEmailDeliveryError"; }
+export { EmailTransportConfigurationError as VerificationEmailConfigurationError, EmailTransportDeliveryError as VerificationEmailDeliveryError } from "@/lib/email/resend";
 
 export type VerificationEmail = {
   kind?: "verification";
@@ -27,14 +26,14 @@ async function deliverAuthenticationEmail(message: VerificationEmail | PasswordR
   if (capturePath && process.env.AUTH_EMAIL_CAPTURE_MODE === "test") {
     const resolved = path.resolve(capturePath);
     const permittedRoot = path.resolve(process.cwd(), ".test-db");
-    if (!resolved.startsWith(`${permittedRoot}${path.sep}`)) throw new VerificationEmailConfigurationError("Test email capture must remain under .test-db.");
+    if (!resolved.startsWith(`${permittedRoot}${path.sep}`)) throw new EmailTransportConfigurationError("Test email capture must remain under .test-db.");
     await mkdir(path.dirname(resolved), { recursive: true });
     await appendFile(resolved, `${JSON.stringify({ kind: message.kind ?? "verification", ...message, capturedAt: new Date().toISOString() })}\n`, "utf8");
     return;
   }
 
   const from = process.env.AUTH_FROM_EMAIL?.trim();
-  if (!from) throw new VerificationEmailConfigurationError("Authentication email delivery is not configured.");
+  if (!from) throw new EmailTransportConfigurationError("Authentication email delivery is not configured.");
 
   const isReset = message.kind === "password-reset";
   const actionUrl = isReset ? message.resetUrl : message.verificationUrl;
@@ -55,12 +54,7 @@ async function deliverAuthenticationEmail(message: VerificationEmail | PasswordR
     action: { label: action, url: actionUrl },
     safety: "BoomoTech will never ask you to send your password, MFA code or recovery code by email.",
   });
-  try {
-    await sendEmailWithResend({ from, to: message.to, subject, text, html });
-  } catch (error) {
-    if (error instanceof EmailTransportConfigurationError) throw new VerificationEmailConfigurationError("Authentication email delivery is not configured.");
-    throw new VerificationEmailDeliveryError("The authentication email provider could not be reached.");
-  }
+  return sendEmailWithResend({ from, to: message.to, subject, text, html });
 }
 
 export function deliverVerificationEmail(message: VerificationEmail) {

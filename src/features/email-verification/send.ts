@@ -9,7 +9,7 @@ export async function sendAccountVerificationEmail(input: { user: { id: string; 
   verificationUrl.searchParams.set("token", input.token);
   const returnTo = validatedReturnPath(input.callbackURL);
   if (returnTo) verificationUrl.searchParams.set("returnTo", returnTo);
-  await deliverVerificationEmail({
+  return deliverVerificationEmail({
     to: input.user.email,
     name: input.user.name,
     verificationUrl: verificationUrl.toString(),

@@ -26,7 +26,7 @@ beforeAll(async () => {
     for (const statement of migration.split("--> statement-breakpoint").map((value) => value.trim()).filter(Boolean)) await client.exec(statement);
   }
   await client.close(); process.env.AUTH_E2E_DATABASE_PATH = databasePath;
-  process.env.SITE_URL = "https://boomotech.com.au"; process.env.RESEND_API_KEY = "test-only-resend-key"; process.env.BOOKING_NOTIFICATION_EMAIL = "inbox@example.com"; process.env.BOOKING_FROM_EMAIL = "BoomoTech <noreply@example.com>";
+  process.env.SITE_URL = "https://boomotech.com.au"; process.env.RESEND_API_KEY = "test-only-resend-key"; process.env.BOOKING_NOTIFICATION_EMAIL = "inbox@example.com"; process.env.BOOKING_FROM_EMAIL = "BoomoTech <noreply@send.boomotech.com.au>";
   ({ db, closeDatabase } = await import("@/db")); tables = await import("@/db/schema"); booking = await import("@/features/booking/repository"); requests = await import("@/features/requests/repository"); outbox = await import("./outbox");
   await db.insert(tables.user).values([{ id: adminId, name: "Admin", email: "admin@example.com", emailVerified: true, role: "admin" }, { id: customerId, name: "Customer", email: "customer@example.com", emailVerified: true, role: "user" }]);
 });
@@ -34,6 +34,39 @@ beforeAll(async () => {
 afterAll(async () => { await closeDatabase?.(); delete process.env.AUTH_E2E_DATABASE_PATH; delete process.env.SITE_URL; delete process.env.RESEND_API_KEY; delete process.env.BOOKING_NOTIFICATION_EMAIL; delete process.env.BOOKING_FROM_EMAIL; await rm(databasePath, { recursive: true, force: true }); });
 
 describe("notification outbox", () => {
+  it("retries only the rejected receipt with its original key and preserves the accepted admin alert", async () => {
+    const stored = await booking.storeBookingRequest(requestData("retry@example.com"), null);
+    const rows = () => db.select().from(tables.notificationOutbox).where(eq(tables.notificationOutbox.bookingId, stored.id));
+    expect((await rows()).map(({ kind }) => kind).sort()).toEqual(["BOOKING_CREATED", "BOOKING_CUSTOMER_ACK"]);
+    const deliveries: { to: string; key: string | null }[] = [];
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+      const { to } = JSON.parse(String(init?.body)) as { to: string[] };
+      deliveries.push({ to: to[0], key: new Headers(init?.headers).get("Idempotency-Key") });
+      if (to[0] === "retry@example.com" && deliveries.filter((d) => d.to === to[0]).length === 1) {
+        return Response.json({ name: "rate_limit_exceeded", message: "private detail" }, { status: 429 });
+      }
+      return Response.json({ id: randomUUID() });
+    });
+    try {
+      expect(await outbox.processNotificationOutbox()).toEqual({ sent: 1, failed: 1 });
+      expect(await rows()).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: "BOOKING_CREATED", status: "sent" }),
+        expect.objectContaining({ kind: "BOOKING_CUSTOMER_ACK", status: "retry", lastError: "rate-limit:429:rate_limit_exceeded" }),
+      ]));
+      await db.update(tables.notificationOutbox).set({ nextAttemptAt: new Date(0) }).where(eq(tables.notificationOutbox.bookingId, stored.id));
+      expect(await outbox.processNotificationOutbox()).toEqual({ sent: 1, failed: 0 });
+      expect(await outbox.processNotificationOutbox()).toEqual({ sent: 0, failed: 0 });
+      expect(deliveries.filter((d) => d.to === "inbox@example.com")).toHaveLength(1);
+      const receipts = deliveries.filter((d) => d.to === "retry@example.com");
+      expect(receipts).toHaveLength(2);
+      expect(receipts[0].key).toBeTruthy();
+      expect(receipts[1].key).toBe(receipts[0].key);
+      expect((await rows()).every((row) => row.status === "sent")).toBe(true);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it("sends business and safe customer acknowledgements with idempotency keys", async () => {
     await booking.storeBookingRequest(requestData("guest@example.com", "Line one\n<script>alert(1)</script>"), null);
     const sent: ServerEmail[] = []; const result = await outbox.processNotificationOutbox(async (message) => { sent.push(message); });

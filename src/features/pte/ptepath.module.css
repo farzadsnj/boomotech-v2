@@ -71,6 +71,14 @@
   color: #fff;
   font-weight: 800;
 }
+.accessibleText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .brandLight {
   font-weight: 400;
   color: #49687d;
@@ -949,10 +957,16 @@
   .brandIcon {
     font-size: 16px;
   }
+  .profileIdentity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .by,
   .label,
   .goal,
-  .profile span,
   .nav a span,
   .settings span,
   .badge {
