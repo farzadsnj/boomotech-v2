@@ -80,8 +80,8 @@ test("global fonts, server-rendered sticky header, scroll-to-top and reduced mot
 test("chat sound preference is explicit and optional audio failure cannot close the assistant", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "AudioContext", { configurable: true, value: class { constructor() { throw new Error("blocked"); } } }); });
   await page.goto("/"); await page.getByRole("button", { name: "Chat with BoomoTech" }).click();
-  await page.getByRole("button", { name: "Turn notification sound on" }).click();
-  await expect(page.getByRole("button", { name: "Turn notification sound off" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Sound off", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sound on", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => localStorage.getItem("boomotech-chat-sound"))).toBe("on"); await expect(page.getByRole("dialog")).toBeVisible();
 });
 

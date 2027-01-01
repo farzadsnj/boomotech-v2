@@ -191,12 +191,11 @@ export function PtePathApp({
       </a>
       <aside className={s.sidebar}>
         <Link
-          aria-label="PTEpath home"
           className={s.brand}
           href={PTE_RETURN_PATH}
         >
-          <span className={s.brandIcon}>p↗</span>PTE
-          <span className={s.brandLight}>path</span>
+          <span aria-hidden="true" className={s.brandIcon}>p↗</span>PTE
+          <span className={s.brandLight}>path<span className={s.accessibleText}> home</span></span>
         </Link>
         <Link className={s.by} href="/">
           BY BOOMOTECH
@@ -238,14 +237,14 @@ export function PtePathApp({
           <span>Study settings</span>
         </Link>
         <Link
-          aria-label="BoomoTech account settings"
+          title={user ? "BoomoTech account settings" : "Sign in to your BoomoTech account"}
           className={s.profile}
           href={
             user ? "/dashboard/settings" : authHref("/login", PTE_RETURN_PATH)
           }
         >
-          <span className={s.avatar}>{initials(user?.name)}</span>
-          <span>
+          <span className={s.avatar} aria-hidden="true">{initials(user?.name)}</span>
+          <span className={s.profileIdentity}>
             <strong>{user?.name ?? "Guest preview"}</strong>
             <small>{user?.email ?? "Use a BoomoTech account"}</small>
           </span>

@@ -100,7 +100,7 @@ export function DashboardShell({ breadcrumbs, children, initialTheme, role, user
     <a className="dashboard-skip-link" href="#dashboard-content">Skip to dashboard content</a>
     <aside className="dashboard-sidebar" aria-label="Dashboard sidebar">
       <div className="dashboard-sidebar__brand">
-        <Link aria-label="BoomoTech dashboard home" href={dashboardHome}><Image alt="" aria-hidden="true" height={512} priority src="/brand/boomotech-mark.png" width={512} /><span><strong>BoomoTech</strong><small>{role === "admin" ? "Administrator" : "Customer"} portal</small></span></Link>
+        <Link aria-label={collapsed ? "BoomoTech dashboard home" : undefined} href={dashboardHome}><Image alt="" aria-hidden="true" height={512} priority src="/brand/boomotech-mark.png" width={512} /><span><strong>BoomoTech</strong><small>{role === "admin" ? "Administrator" : "Customer"} portal</small></span></Link>
         <button aria-label={collapsed ? "Expand dashboard navigation" : "Collapse dashboard navigation"} aria-pressed={collapsed} className="dashboard-sidebar__collapse" onClick={() => setCollapsed((value) => !value)} type="button"><DashboardIcon name="chevron" /></button>
       </div>
       {navigation}
@@ -120,9 +120,9 @@ export function DashboardShell({ breadcrumbs, children, initialTheme, role, user
         <nav aria-label="Breadcrumb" className="dashboard-breadcrumbs"><ol>{breadcrumbs.map((item, index) => <li key={`${item.label}-${index}`}>{item.href ? <Link href={item.href}>{item.label}</Link> : <span aria-current="page">{item.label}</span>}</li>)}</ol></nav>
         <div className="dashboard-topbar__actions">
           <NotificationCentre />
-          <button aria-label={`Use ${theme === "light" ? "dark" : "light"} dashboard theme`} aria-pressed={theme === "dark"} className="dashboard-theme-toggle" onClick={toggleTheme} type="button"><DashboardIcon name={theme === "light" ? "moon" : "sun"} /><span>{theme === "light" ? "Dark" : "Light"} theme</span></button>
+          <button aria-label={`Use ${theme === "light" ? "dark" : "light"} theme for dashboard`} className="dashboard-theme-toggle" onClick={toggleTheme} type="button"><DashboardIcon name={theme === "light" ? "moon" : "sun"} /><span>{theme === "light" ? "Dark" : "Light"} theme</span></button>
           <details className="dashboard-account-menu" ref={accountMenu}>
-            <summary aria-label={`Open account menu for ${user.name}`}><span className="dashboard-account-menu__avatar" aria-hidden="true">{initials(user.name)}</span><span className="dashboard-account-menu__identity"><strong>{user.name}</strong><small>{role === "admin" ? "Administrator" : "Customer account"}</small></span><DashboardIcon name="chevron" /></summary>
+            <summary title={`Account menu for ${user.name}`}><span className="dashboard-account-menu__avatar" aria-hidden="true">{initials(user.name)}</span><span className="dashboard-account-menu__identity"><strong>{user.name}</strong><small>{role === "admin" ? "Administrator" : "Customer account"}</small></span><DashboardIcon name="chevron" /></summary>
             <div className="dashboard-account-menu__panel"><p><strong>{user.name}</strong><span>{user.email}</span></p><Link href={accountHref}>Account settings</Link>{role === "admin" ? <Link href="/admin/mfa/recovery">MFA recovery codes</Link> : null}<SignOutButton admin={role === "admin"} /></div>
           </details>
         </div>

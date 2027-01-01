@@ -10,7 +10,7 @@ export function DashboardCard({ children, className = "", description, title, ti
 
 export function DashboardMetricCard({ description, href, label, linkLabel, tone = "default", value }: { description?: string; href?: string; label: string; linkLabel?: string; tone?: "attention" | "default" | "positive"; value: number }) {
   const content = <><span className="dashboard-metric-card__label">{label}</span><strong>{value}</strong>{description ? <small>{description}</small> : null}</>;
-  return <li className={`dashboard-metric-card dashboard-metric-card--${tone}`}>{href ? <Link aria-label={`${label}: ${value}. ${linkLabel ?? "View matching requests"}`} href={href}>{content}<span aria-hidden="true" className="dashboard-metric-card__arrow">→</span></Link> : <div>{content}</div>}</li>;
+  return <li className={`dashboard-metric-card dashboard-metric-card--${tone}`}>{href ? <Link aria-description={linkLabel ?? "View matching requests"} href={href}>{content}<span aria-hidden="true" className="dashboard-metric-card__arrow">→</span></Link> : <div>{content}</div>}</li>;
 }
 
 export function DashboardEmptyState({ description, title }: { description: string; title: string }) {

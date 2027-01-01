@@ -11,7 +11,9 @@ test("protected dashboard shell is responsive, accessible and keyboard operable"
     await expect(page.getByRole("heading", { name: "Operations at a glance" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Outstanding work" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent activity", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /New: \d+\. View matching requests/ })).toHaveAttribute("href", /status=NEW/);
+    const newRequests = page.getByRole("link", { name: /^New \d+ Needs triage/ });
+    await expect(newRequests).toHaveAccessibleDescription("View matching requests");
+    await expect(newRequests).toHaveAttribute("href", /status=NEW/);
     await expect(page.getByRole("link", { name: /high-priority work/i })).toHaveAttribute("href", /priority=HIGH.*scope=outstanding|scope=outstanding.*priority=HIGH/);
     await page.getByLabel("Reporting period").selectOption("7d");
     await page.getByRole("button", { name: "Update" }).click();
@@ -24,7 +26,7 @@ test("protected dashboard shell is responsive, accessible and keyboard operable"
     await expect(shell).toHaveClass(/is-collapsed/);
     await expect(sidebar.getByRole("button", { name: "Expand dashboard navigation" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Use dark dashboard theme" }).click();
+    await page.getByRole("button", { name: "Use dark theme for dashboard" }).click();
     await expect(shell).toHaveAttribute("data-dashboard-theme", "dark");
     await expect.poll(() => page.evaluate(() => document.cookie)).toContain("boomotech-dashboard-theme=dark");
 
@@ -146,7 +148,7 @@ test("protected dashboard shell is responsive, accessible and keyboard operable"
     await expect(page.getByText(/do not represent confirmed appointments/i)).toBeVisible();
     const calendar = page.getByRole("table", { name: /request activity.*not appointments/i });
     await expect(calendar).toBeVisible();
-    await expect(calendar.getByRole("link", { name: /Request received, BT-E2E0000001/ })).toHaveAttribute("href", "/admin/requests/BT-E2E0000001");
+    await expect(calendar.getByRole("link", { name: /^BT-E2E0000001 Received \d+:\d{2}.*Network and Wi-Fi/ })).toHaveAttribute("href", "/admin/requests/BT-E2E0000001");
     await page.getByLabel("Event type").selectOption("created");
     await page.getByRole("combobox", { name: "Service", exact: true }).selectOption("/services/network-wifi");
     await page.getByRole("button", { name: "Apply filters" }).click();
@@ -181,7 +183,7 @@ test("protected dashboard shell is responsive, accessible and keyboard operable"
     await expect(page.getByRole("heading", { name: "New versus resolved" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Registered customer growth" })).toBeVisible();
     await expect(page.locator("#analytics-tables").getByText("Daily activity")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Requests resolved:/ })).toHaveAttribute("href", "/admin?period=7d&dateField=resolved&status=RESOLVED#request-list");
+    await expect(page.getByRole("link", { name: /^Requests resolved \d+ Resolved in this period/ })).toHaveAttribute("href", "/admin?period=7d&dateField=resolved&status=RESOLVED#request-list");
 
     const response = await page.request.get("/api/admin/reports/export?period=7d");
     expect(response.status()).toBe(200);
